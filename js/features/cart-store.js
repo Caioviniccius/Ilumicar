@@ -73,10 +73,11 @@ export function createCart() {
     items: () => store.get(),
     qty: (id) => store.get().get(id) ?? 0,
     count: () => [...store.get().values()].reduce((sum, qty) => sum + qty, 0),
-    total: () => [...store.get()].reduce((sum, [id, qty]) => sum + PRODUCT_MAP.get(id).price * qty, 0),
+    /** Soma só o que pode ser pedido (itens esgotados ficam de fora). */
+    total: () => cart.lines().reduce((sum, line) => sum + (line.available ? line.subtotal : 0), 0),
     lines: () => [...store.get()].map(([id, qty]) => {
       const product = PRODUCT_MAP.get(id);
-      return { product, qty, subtotal: product.price * qty };
+      return { product, qty, subtotal: product.price * qty, available: product.inStock !== false };
     }),
 
     add(id, qty = 1) {

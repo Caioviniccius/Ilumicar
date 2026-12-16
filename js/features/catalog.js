@@ -6,9 +6,28 @@ import { $, escapeHTML, formatPrice, plural, debounce, prefersReducedMotion } fr
 import { createStore } from '../lib/store.js';
 import { whatsappUrl } from '../lib/whatsapp.js';
 import {
-  CATALOG, CATEGORIES, SOCKETS, DEFAULT_FILTERS,
+  CATALOG, CATEGORIES, SOCKETS, DEFAULT_FILTERS, PROMO_FILTER,
   applyFilters, facetCounts, filtersFromParams, filtersToParams,
 } from './catalog-model.js';
+
+const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+
+/** "até 20/12" para promoções com prazo. */
+export const saleUntil = (product) =>
+  product.saleEndsAt ? `até ${shortDate.format(new Date(product.saleEndsAt))}` : '';
+
+/** Preço com o "de" riscado quando o produto está em promoção. */
+export function priceHTML(product) {
+  const was = product.listPrice
+    ? `<s class="price__was"><span class="visually-hidden">De </span>${formatPrice(product.listPrice)}</s>`
+    : '';
+  const now = product.listPrice ? `<span class="visually-hidden">por </span>` : '';
+  return `<p class="price${product.listPrice ? ' price--sale' : ''}">${was}${now}<strong>${formatPrice(product.price)}</strong><small>${escapeHTML(product.unit)}</small></p>`;
+}
+
+/** Pergunta sobre um produto esgotado. */
+const restockMessage = (product) =>
+  `Olá, IlumiCar! O produto "${product.name}" está esgotado no site. Quando chega de novo?`;
 
 const PAGE_SIZE = 12;
 
@@ -20,13 +39,29 @@ function cardHTML(product, inCartQty) {
     ? `<p class="product__temp"><i style="--swatch:${product.swatch}" aria-hidden="true"></i>${product.kelvin.toLocaleString('pt-BR')}K</p>`
     : '';
   const name = escapeHTML(product.name);
+  const flags = [
+    product.onSale && `<span class="flag flag--sale">-${product.discount}%</span>`,
+    product.isNew && !product.onSale && '<span class="flag flag--new">Novo</span>',
+    !product.inStock && '<span class="flag flag--out">Esgotado</span>',
+  ].filter(Boolean).join('');
+  const media = product.hasImage
+    ? `<img src="${escapeHTML(product.thumb)}" srcset="${escapeHTML(product.thumb)} 480w, ${escapeHTML(product.image)} 1000w"
+             sizes="(min-width: 960px) 280px, (min-width: 640px) 31vw, 47vw"
+             alt="" width="480" height="480" loading="lazy" decoding="async">`
+    : `<img src="${escapeHTML(product.image)}" alt="" width="480" height="480" loading="lazy" decoding="async" class="is-placeholder">`;
+  const action = product.inStock
+    ? `<button type="button" class="btn btn--primary" data-add="${product.id}" aria-label="Adicionar ${name} ao carrinho">
+            <svg aria-hidden="true"><use href="#i-cart"/></svg><span data-add-label>Adicionar</span>
+          </button>`
+    : `<a class="btn btn--ghost" href="${escapeHTML(whatsappUrl(restockMessage(product)))}" target="_blank" rel="noopener"
+             aria-label="${name} está esgotado. Perguntar no WhatsApp quando chega">Avise-me</a>`;
+  const until = product.onSale && product.saleEndsAt ? `<p class="product__until">Promoção ${saleUntil(product)}</p>` : '';
 
   return `
-    <article class="product" data-product="${product.id}">
+    <article class="product${product.inStock ? '' : ' is-out'}" data-product="${product.id}">
       <button type="button" class="product__media" data-quickview="${product.id}" tabindex="-1" aria-hidden="true">
-        <img src="${product.thumb}" srcset="${product.thumb} 480w, ${product.image} 1000w"
-             sizes="(min-width: 960px) 280px, (min-width: 640px) 31vw, 47vw"
-             alt="" width="480" height="480" loading="lazy" decoding="async">
+        ${media}
+        ${flags ? `<span class="product__flags">${flags}</span>` : ''}
         <span class="product__incart" data-incart ${inCartQty ? '' : 'hidden'}>
           <svg aria-hidden="true"><use href="#i-check"/></svg><span data-incart-qty>${inCartQty}</span>
         </span>
@@ -37,17 +72,16 @@ function cardHTML(product, inCartQty) {
         ${temp}
         <p class="product__desc">${escapeHTML(product.description)}</p>
         <div class="product__foot">
-          <p class="price"><strong>${formatPrice(product.price)}</strong><small>${escapeHTML(product.unit)}</small></p>
-          <button type="button" class="btn btn--primary" data-add="${product.id}" aria-label="Adicionar ${name} ao carrinho">
-            <svg aria-hidden="true"><use href="#i-cart"/></svg><span data-add-label>Adicionar</span>
-          </button>
+          ${priceHTML(product)}
+          ${until}
+          ${action}
         </div>
       </div>
     </article>`;
 }
 
-function chipHTML({ value, label, count, pressed }) {
-  return `<button type="button" class="chip" data-value="${escapeHTML(value)}" aria-pressed="${pressed}">
+function chipHTML({ value, label, count, pressed, promo = false }) {
+  return `<button type="button" class="chip${promo ? ' chip--promo' : ''}" data-value="${escapeHTML(value)}" aria-pressed="${pressed}">
     ${escapeHTML(label)} <span class="chip__count" aria-hidden="true">${count}</span>
     <span class="visually-hidden">(${plural(count, 'produto', 'produtos')})</span>
   </button>`;
@@ -90,10 +124,14 @@ export function initCatalog({ cart, onAdd, onOpenProduct }) {
   function renderChips() {
     const f = filters.get();
     const counts = facetCounts(f);
+    const promoChip = counts.categories[PROMO_FILTER] > 0 || f.category === PROMO_FILTER
+      ? [{ value: PROMO_FILTER, label: 'Promoções', promo: true }]
+      : [];
     categoryBar.innerHTML = [
       { value: 'todos', label: 'Todos' },
+      ...promoChip,
       ...CATEGORIES.map((c) => ({ value: c.key, label: c.label })),
-    ].map((c) => chipHTML({ ...c, count: counts.categories[c.value], pressed: f.category === c.value })).join('');
+    ].map((c) => chipHTML({ ...c, count: counts.categories[c.value] ?? 0, pressed: f.category === c.value })).join('');
 
     socketBar.innerHTML = `<span class="chips__label" aria-hidden="true">Encaixe</span>${[
       { value: 'todos', label: 'Todos' },

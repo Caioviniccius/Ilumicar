@@ -1,12 +1,9 @@
 /**
- * Catálogo de produtos.
+ * Catálogo embutido no site.
  *
- * - id: não mude de um produto existente (é o que fica salvo no carrinho do cliente).
- * - price: em reais, com ponto decimal (249.90).
- * - unit: como o preço é vendido ("o par", "unidade"...).
- * - categories: chaves de CATEGORIES abaixo. Um produto pode estar em mais de uma.
- * - features: selos extras mostrados no card ("canbus", "3 cores").
- * - imagens: img/produtos/<id>.webp (1000 px) e <id>-480.webp (miniatura).
+ * O catálogo de verdade fica no banco e é editado pelo painel (/admin).
+ * Esta lista só aparece se o banco estiver fora do ar e o aparelho
+ * ainda não tiver uma cópia salva da última visita.
  *
  * O encaixe (H1, H4, T10...) e a temperatura de cor (6.000K, 8.000K) são lidos
  * do nome automaticamente — veja enrich() em catalog-model.js.

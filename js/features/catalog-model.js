@@ -1,15 +1,26 @@
 /**
  * Regras do catálogo, separadas da tela: enriquecer, filtrar, ordenar e contar.
  * Tudo aqui é função pura, fácil de testar.
+ *
+ * Os dados chegam em tempo de execução (banco ou catálogo embutido) por setCatalog().
+ * CATALOG, PRODUCT_MAP, SOCKETS e CATEGORIES são "live bindings": quem importa
+ * sempre enxerga o valor atual.
  */
-import { PRODUCTS, CATEGORIES } from '../data/products.js';
 import { normalize } from '../lib/dom.js';
 
-const SOCKET_ORDER = ['H1', 'H4', 'H7', 'H11', 'H27', '9005', '9006', 'T10'];
-const SOCKET_RE = /\b(H1|H4|H7|H11|H27|9005|9006|T10)\b/i;
+const SOCKET_ORDER = ['H1', 'H3', 'H4', 'H7', 'H8', 'H11', 'H16', 'H27', 'HB3', 'HB4', '9005', '9006', 'D1S', 'D2S', 'D3S', 'D4S', 'T10', 'T15', 'T20', 'T25', '1156', '1157'];
+const SOCKET_RE = new RegExp(`\\b(${SOCKET_ORDER.join('|')})\\b`, 'i');
 const KELVIN_RE = /\b(\d{1,2})\.000K\b/i;
+const NEW_FOR_MS = 15 * 24 * 60 * 60 * 1000;
 
-const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
+export const PLACEHOLDER_IMAGE = 'img/sem-foto.svg';
+/** Filtro especial: não é uma categoria do banco, mostra os produtos em promoção. */
+export const PROMO_FILTER = 'promocoes';
+
+export let CATALOG = Object.freeze([]);
+export let PRODUCT_MAP = new Map();
+export let SOCKETS = Object.freeze([]);
+export let CATEGORIES = Object.freeze([]);
 
 /** Cor aproximada da luz para a bolinha de temperatura no card. */
 function kelvinSwatch(kelvin) {
@@ -18,34 +29,76 @@ function kelvinSwatch(kelvin) {
   return '#ffe2b0';
 }
 
-function enrich(product, index) {
-  const socketMatch = product.name.match(SOCKET_RE);
-  const kelvinMatch = product.name.match(KELVIN_RE);
-  const socket = socketMatch ? socketMatch[1].toUpperCase() : null;
-  const kelvin = kelvinMatch ? Number(kelvinMatch[1]) * 1000 : null;
-  const categoryLabels = product.categories.map((key) => CATEGORY_LABEL[key]).filter(Boolean);
+/** Encaixe e temperatura lidos do nome ("Super LED H7 8.000K"). Usado também pelo painel. */
+export function detectSpecs(name) {
+  const socketMatch = String(name).match(SOCKET_RE);
+  const kelvinMatch = String(name).match(KELVIN_RE);
+  return {
+    socket: socketMatch ? socketMatch[1].toUpperCase() : null,
+    kelvin: kelvinMatch ? Number(kelvinMatch[1]) * 1000 : null,
+  };
+}
+
+/** A promoção vale agora? (preço menor que o normal e ainda não terminou) */
+export function saleIsActive(product, now = Date.now()) {
+  const { salePrice, price, saleEndsAt } = product;
+  if (salePrice == null || !(salePrice > 0) || !(salePrice < price)) return false;
+  if (!saleEndsAt) return true;
+  const end = Date.parse(saleEndsAt);
+  return Number.isFinite(end) && end > now;
+}
+
+function enrich(product, rank, now, categoryLabel) {
+  const { socket, kelvin } = detectSpecs(product.name);
+  const categoryLabels = product.categories.map((key) => categoryLabel.get(key)).filter(Boolean);
+  const onSale = saleIsActive(product, now);
+  const created = Date.parse(product.createdAt ?? '');
+  const image = product.image || PLACEHOLDER_IMAGE;
 
   return Object.freeze({
     ...product,
-    rank: index,
+    rank,
+    // price é sempre o que o cliente paga; listPrice é o "de", quando há promoção.
+    price: onSale ? product.salePrice : product.price,
+    listPrice: onSale ? product.price : null,
+    discount: onSale ? Math.round((1 - product.salePrice / product.price) * 100) : 0,
+    saleEndsAt: onSale ? product.saleEndsAt : null,
+    onSale,
+    isNew: Number.isFinite(created) && now - created < NEW_FOR_MS,
     socket,
     kelvin,
     swatch: kelvin ? kelvinSwatch(kelvin) : null,
     categoryLabels,
-    image: `img/produtos/${product.id}.webp`,
-    thumb: `img/produtos/${product.id}-480.webp`,
+    image,
+    thumb: product.thumb || image,
+    hasImage: Boolean(product.image),
     searchText: normalize([
       product.name, product.description, product.unit,
       ...categoryLabels, ...product.features, socket ?? '',
+      onSale ? 'promocao oferta desconto' : '',
     ].join(' ')),
   });
 }
 
-export const CATALOG = Object.freeze(PRODUCTS.map(enrich));
-export const PRODUCT_MAP = new Map(CATALOG.map((p) => [p.id, p]));
+/**
+ * Troca os dados do catálogo.
+ * Ordem de "Destaques": produtos marcados como destaque primeiro, depois a ordem do painel.
+ */
+export function setCatalog({ products, categories, now = Date.now() }) {
+  const categoryLabel = new Map(categories.map((c) => [c.key, c.label]));
+  const ordered = [...products].sort((a, b) =>
+    (b.featured === true) - (a.featured === true) || a.sort - b.sort || a.id.localeCompare(b.id));
 
-export const SOCKETS = SOCKET_ORDER.filter((s) => CATALOG.some((p) => p.socket === s));
-export { CATEGORIES };
+  CATALOG = Object.freeze(ordered.map((p, i) => enrich(p, i, now, categoryLabel)));
+  PRODUCT_MAP = new Map(CATALOG.map((p) => [p.id, p]));
+  const used = new Set(CATALOG.map((p) => p.socket).filter(Boolean));
+  SOCKETS = Object.freeze(SOCKET_ORDER.filter((s) => used.has(s)));
+  // Só mostra categorias que têm produto (uma categoria vazia viraria um filtro sem resultado).
+  const usedCategories = new Set(CATALOG.flatMap((p) => p.categories));
+  CATEGORIES = Object.freeze(categories.filter((c) => usedCategories.has(c.key)).map((c) => Object.freeze({ ...c })));
+}
+
+export const hasPromotions = () => CATALOG.some((p) => p.onSale);
 
 export const SORTS = Object.freeze({
   relevancia: (a, b) => a.rank - b.rank,
@@ -62,7 +115,8 @@ function matchesQuery(product, query) {
   return terms.every((term) => product.searchText.includes(term));
 }
 
-const matchesCategory = (p, category) => category === 'todos' || p.categories.includes(category);
+const matchesCategory = (p, category) =>
+  category === 'todos' || (category === PROMO_FILTER ? p.onSale : p.categories.includes(category));
 const matchesSocket = (p, socket) => socket === 'todos' || p.socket === socket;
 
 export function applyFilters(filters) {
@@ -83,7 +137,10 @@ export function facetCounts(filters) {
   const forCategories = byQuery.filter((p) => matchesSocket(p, filters.socket));
   const forSockets = byQuery.filter((p) => matchesCategory(p, filters.category));
 
-  const categories = { todos: forCategories.length };
+  const categories = {
+    todos: forCategories.length,
+    [PROMO_FILTER]: forCategories.filter((p) => p.onSale).length,
+  };
   CATEGORIES.forEach(({ key }) => {
     categories[key] = forCategories.filter((p) => p.categories.includes(key)).length;
   });
@@ -94,6 +151,9 @@ export function facetCounts(filters) {
   return { categories, sockets };
 }
 
+const isCategory = (value) =>
+  value === PROMO_FILTER ? hasPromotions() : CATEGORIES.some((c) => c.key === value);
+
 /** Lê filtros da URL (?busca=&tipo=&encaixe=&ordem=), ignorando valores inválidos. */
 export function filtersFromParams(params) {
   const category = params.get('tipo');
@@ -101,7 +161,7 @@ export function filtersFromParams(params) {
   const sort = params.get('ordem');
   return {
     q: (params.get('busca') ?? '').slice(0, 60),
-    category: CATEGORIES.some((c) => c.key === category) ? category : 'todos',
+    category: isCategory(category) ? category : 'todos',
     socket: SOCKETS.includes(socket?.toUpperCase()) ? socket.toUpperCase() : 'todos',
     sort: sort && SORTS[sort] ? sort : 'relevancia',
   };

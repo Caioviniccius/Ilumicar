@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <title>IlumiCar — LEDs, clareamento de faróis e lavagem em Campo Formoso</title>
-<meta name="description" content="LEDs para carro e moto, clareamento de faróis e lavagem simples ou completa em Campo Formoso, BA. Monte seu pedido no site e finalize pelo WhatsApp.">
+<meta name="description" content="LEDs para carro e moto, clareamento de faróis e lavagem Convencional ou Premium em Campo Formoso, BA. Monte seu pedido no site e finalize pelo WhatsApp.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="IlumiCar Centro Automotivo">
@@ -53,9 +53,9 @@
     "addressCountry": "BR"
   },
   "makesOffer": [
-    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Clareamento de faróis" }, "price": "150.00", "priceCurrency": "BRL" },
-    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Lavagem simples" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Lavagem completa" } }
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Clareamento de faróis" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Lavagem Convencional" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Lavagem Premium" } }
   ]
 }
 </script>
@@ -102,6 +102,10 @@
   <symbol id="i-pin" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/>
     <circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 7.5V12l3 2"/>
   </symbol>
   <symbol id="i-mail" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3.5 6h17v12h-17zM4 6.5l8 6.5 8-6.5"/>
@@ -157,8 +161,10 @@
     </div>
 
     <div class="hero__copy">
+      <!-- Aviso da loja (texto e liga/desliga no painel) -->
+      <p class="notice" data-notice hidden><span class="notice__dot" aria-hidden="true"></span><span data-notice-text></span></p>
       <h1 class="hero__title" id="hero-title" data-hero-title>LED, faróis e lavagem num só lugar.</h1>
-      <p class="hero__lead" data-hero-fade>LEDs para carro e moto, clareamento de faróis e, agora, lavagem simples e completa. Em Campo Formoso, BA, com pedido e agendamento pelo WhatsApp.</p>
+      <p class="hero__lead" data-hero-fade>LEDs para carro e moto, clareamento de faróis e, agora, lavagem Convencional e Premium. Em Campo Formoso, BA, com pedido e agendamento pelo WhatsApp.</p>
     </div>
 
     <div class="hero__actions" data-hero-fade>
@@ -179,11 +185,15 @@
         <dl class="store__facts">
           <div>
             <dt>Endereço</dt>
-            <dd>Rua das Margaridas, 105, Bosque das Mangueiras, Campo Formoso, BA</dd>
+            <dd data-store="address">Rua das Margaridas, 105, Bosque das Mangueiras, Campo Formoso, BA</dd>
           </div>
           <div>
             <dt>WhatsApp</dt>
-            <dd><a href="https://wa.me/557488460249" target="_blank" rel="noopener" data-wa="Olá, IlumiCar! Vim pelo site e queria tirar uma dúvida.">(74) 8846-0249</a></dd>
+            <dd><a href="https://wa.me/557488460249" target="_blank" rel="noopener" data-wa="Olá, IlumiCar! Vim pelo site e queria tirar uma dúvida." data-store="phone">(74) 8846-0249</a></dd>
+          </div>
+          <div data-store-row="hours" hidden>
+            <dt>Horário</dt>
+            <dd data-store="hours"></dd>
           </div>
         </dl>
       </div>
@@ -201,15 +211,15 @@
           <svg class="pillar__icon" aria-hidden="true"><use href="#i-headlight"/></svg>
           <div>
             <h3>Clareamento de faróis</h3>
-            <p>Tira a opacidade e o amarelado do farol e devolve o alcance da luz à noite. R$ 150 o par.</p>
+            <p>Tira a opacidade e o amarelado do farol e devolve o alcance da luz à noite.<span data-service-inline="clareamento"> R$ 150 o par.</span></p>
             <a class="text-link" href="#clareamento">Ver o antes e depois</a>
           </div>
         </li>
         <li class="pillar pillar--new">
           <svg class="pillar__icon" aria-hidden="true"><use href="#i-drop"/></svg>
           <div>
-            <h3>Lavagem simples e completa <span class="tag-new">Novo</span></h3>
-            <p>A simples cuida da parte de fora. A completa limpa o carro por dentro e por fora.</p>
+            <h3>Lavagem Convencional e Premium <span class="tag-new">Novo</span></h3>
+            <p>A Convencional cuida da parte de fora. A Premium limpa o carro por dentro e por fora.</p>
             <a class="text-link" href="#lavagem">Comparar as lavagens</a>
           </div>
         </li>
@@ -229,9 +239,9 @@
       <article class="service service--headlight" id="clareamento" aria-labelledby="clareamento-title">
         <figure class="compare" data-compare>
           <div class="compare__viewport">
-            <img src="img/farol-depois.webp" alt="Faróis depois do clareamento, com as lentes transparentes" width="640" height="280" loading="lazy" decoding="async">
+            <img src="img/farol-depois.webp" data-media="headlightAfter" alt="Faróis depois do clareamento, com as lentes transparentes" width="640" height="280" loading="lazy" decoding="async">
             <div class="compare__before" data-compare-before>
-              <img src="img/farol-antes.webp" alt="Faróis antes do clareamento, com as lentes amareladas e opacas" width="640" height="280" loading="lazy" decoding="async">
+              <img src="img/farol-antes.webp" data-media="headlightBefore" alt="Faróis antes do clareamento, com as lentes amareladas e opacas" width="640" height="280" loading="lazy" decoding="async">
             </div>
             <span class="compare__label compare__label--before" aria-hidden="true">Antes</span>
             <span class="compare__label compare__label--after" aria-hidden="true">Depois</span>
@@ -244,7 +254,7 @@
         <div class="service__body">
           <h3 id="clareamento-title">Clareamento de faróis</h3>
           <p>Com o tempo, o sol deixa o policarbonato do farol amarelado e opaco, e a luz perde alcance. O clareamento remove essa camada e devolve a transparência, o brilho e a segurança para dirigir à noite.</p>
-          <p class="service__price"><strong>R$ 150</strong> o par</p>
+          <p class="service__price" data-service-price-block="clareamento"><strong>R$ 150</strong> o par</p>
           <button type="button" class="btn btn--primary" data-book="clareamento">Agendar clareamento</button>
         </div>
       </article>
@@ -252,9 +262,21 @@
       <!-- Lavagem -->
       <article class="service service--wash" id="lavagem" aria-labelledby="lavagem-title">
         <div class="service__body">
-          <h3 id="lavagem-title">Lavagem simples ou completa</h3>
-          <p>A simples resolve o dia a dia. A completa inclui o interior, para quando o carro precisa de um cuidado a mais. O valor depende do porte do veículo: mande o modelo e a gente passa o preço.</p>
+          <h3 id="lavagem-title">Lavagem Convencional ou Premium</h3>
+          <p>A Convencional resolve o dia a dia. A Premium inclui o interior, para quando o carro precisa de um cuidado a mais. Mande o modelo do veículo e a gente confirma o valor e o horário.</p>
         </div>
+
+        <figure class="wash-gallery">
+          <div class="wash-gallery__item">
+            <img src="img/lavagem-antes.webp" data-media="washBefore" alt="Veículo antes da lavagem, com sujeira e barro" width="720" height="960" loading="lazy" decoding="async">
+            <span class="compare__label compare__label--before" aria-hidden="true">Antes</span>
+          </div>
+          <div class="wash-gallery__item">
+            <img src="img/lavagem-depois.webp" data-media="washAfter" alt="O mesmo veículo depois da lavagem, limpo e com brilho" width="720" height="960" loading="lazy" decoding="async">
+            <span class="compare__label compare__label--after" aria-hidden="true">Depois</span>
+          </div>
+          <figcaption>Antes e depois de uma lavagem feita na IlumiCar.</figcaption>
+        </figure>
 
         <div class="wash-table">
           <table>
@@ -262,11 +284,11 @@
             <thead>
               <tr>
                 <th scope="col"><span class="visually-hidden">Item</span></th>
-                <th scope="col">Simples</th>
-                <th scope="col">Completa</th>
+                <th scope="col">Convencional</th>
+                <th scope="col">Premium</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-wash-items>
               <tr><th scope="row">Lavagem externa com shampoo automotivo</th><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td></tr>
               <tr><th scope="row">Rodas e pneus</th><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td></tr>
               <tr><th scope="row">Secagem com microfibra</th><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td><td><svg class="wash-check" role="img" aria-label="Incluído"><use href="#i-check"/></svg></td></tr>
@@ -278,16 +300,16 @@
             <tfoot>
               <tr>
                 <th scope="row">Valor</th>
-                <td>Sob consulta</td>
-                <td>Sob consulta</td>
+                <td data-service-price="lavagem-convencional">Sob consulta</td>
+                <td data-service-price="lavagem-premium">Sob consulta</td>
               </tr>
             </tfoot>
           </table>
         </div>
 
         <div class="wash-actions">
-          <button type="button" class="btn btn--ghost" data-book="lavagem-simples">Agendar lavagem simples</button>
-          <button type="button" class="btn btn--primary" data-book="lavagem-completa">Agendar lavagem completa</button>
+          <button type="button" class="btn btn--ghost" data-book="lavagem-convencional">Agendar Lavagem Convencional</button>
+          <button type="button" class="btn btn--primary" data-book="lavagem-premium">Agendar Lavagem Premium</button>
         </div>
       </article>
     </div>
@@ -326,7 +348,7 @@
 
       <div class="catalog__grid" data-catalog-grid>
         <noscript>
-          <p class="catalog__noscript">O catálogo precisa de JavaScript para aparecer. Você pode pedir a lista de produtos pelo <a href="https://wa.me/557488460249">WhatsApp</a>.</p>
+          <p class="catalog__noscript">O catálogo precisa de JavaScript para aparecer. Você pode pedir a lista de produtos pelo <a href="https://wa.me/557488460249" data-wa="">WhatsApp</a>.</p>
         </noscript>
       </div>
 
@@ -417,20 +439,26 @@
         <li>
           <svg aria-hidden="true"><use href="#i-pin"/></svg>
           <div>
-            <p>Rua das Margaridas, 105<br>Bosque das Mangueiras<br>Campo Formoso, BA</p>
-            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Rua%20das%20Margaridas%2C%20105%2C%20Bosque%20das%20Mangueiras%2C%20Campo%20Formoso%20-%20BA" target="_blank" rel="noopener">Abrir no mapa</a>
+            <p data-store="address">Rua das Margaridas, 105, Bosque das Mangueiras, Campo Formoso, BA</p>
+            <a class="text-link" data-store="map" href="https://www.google.com/maps/search/?api=1&amp;query=Rua%20das%20Margaridas%2C%20105%2C%20Bosque%20das%20Mangueiras%2C%20Campo%20Formoso%20-%20BA" target="_blank" rel="noopener">Abrir no mapa</a>
           </div>
         </li>
         <li>
           <svg aria-hidden="true"><use href="#i-whatsapp"/></svg>
           <div>
-            <p><a href="https://wa.me/557488460249" target="_blank" rel="noopener">(74) 8846-0249</a></p>
+            <p><a href="https://wa.me/557488460249" target="_blank" rel="noopener" data-wa="" data-store="phone">(74) 8846-0249</a></p>
           </div>
         </li>
-        <li>
+        <li data-store-row="hours" hidden>
+          <svg aria-hidden="true"><use href="#i-clock"/></svg>
+          <div>
+            <p data-store="hours"></p>
+          </div>
+        </li>
+        <li data-store-row="email">
           <svg aria-hidden="true"><use href="#i-mail"/></svg>
           <div>
-            <p><a href="mailto:ilumicarcentroautomotivo@gmail.com">ilumicarcentroautomotivo@gmail.com</a></p>
+            <p><a href="mailto:ilumicarcentroautomotivo@gmail.com" data-store="email">ilumicarcentroautomotivo@gmail.com</a></p>
           </div>
         </li>
       </ul>
@@ -451,7 +479,8 @@
       <a href="#duvidas">Dúvidas</a>
       <a href="#contato">Contato</a>
     </nav>
-    <p class="site-footer__legal">© <span data-year>2026</span> IlumiCar Centro Automotivo. Pedidos e agendamentos pelo WhatsApp.</p>
+    <p class="site-footer__legal">© <span data-year>2026</span> IlumiCar Centro Automotivo. Pedidos e agendamentos pelo WhatsApp.
+      <a class="site-footer__admin" href="admin/" rel="nofollow">Área da loja</a></p>
   </div>
 </footer>
 
@@ -532,7 +561,7 @@
       <h2 id="qv-title" data-qv-name>Produto</h2>
       <p class="quickview__desc" data-qv-desc></p>
       <dl class="quickview__specs" data-qv-specs></dl>
-      <p class="quickview__price" data-qv-price></p>
+      <div class="quickview__price" data-qv-price></div>
       <div class="quickview__buy">
         <div class="stepper" data-qv-stepper>
           <button type="button" data-step="-1" aria-label="Diminuir quantidade"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
@@ -542,6 +571,8 @@
         <button type="button" class="btn btn--primary" data-qv-add>Adicionar ao carrinho</button>
       </div>
       <p class="quickview__incart" data-qv-incart hidden></p>
+      <p class="quickview__out" data-qv-out hidden>Esgotado no momento.
+        <a class="text-link" href="https://wa.me/557488460249" target="_blank" rel="noopener">Perguntar quando chega</a></p>
     </div>
   </div>
   <div class="toasts" role="status" aria-live="polite" data-toasts></div>
