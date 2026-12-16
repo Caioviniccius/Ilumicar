@@ -1,8 +1,10 @@
 /** Detalhes do produto em um modal, com escolha de quantidade. */
-import { $, escapeHTML, formatPrice, clamp, plural } from '../lib/dom.js';
+import { $, escapeHTML, clamp, plural } from '../lib/dom.js';
 import { openDialog, closeDialog } from '../lib/dialog.js';
 import { MAX_QTY } from '../config.js';
 import { PRODUCT_MAP } from './catalog-model.js';
+import { priceHTML, saleUntil } from './catalog.js';
+import { whatsappUrl } from '../lib/whatsapp.js';
 import { showToast } from './toast.js';
 
 export function initQuickview({ cart, cartUI }) {
@@ -19,6 +21,8 @@ export function initQuickview({ cart, cartUI }) {
     stepper: $('[data-qv-stepper]', dialog),
     add: $('[data-qv-add]', dialog),
     incart: $('[data-qv-incart]', dialog),
+    buy: $('.quickview__buy', dialog),
+    out: $('[data-qv-out]', dialog),
   };
   let current = null;
   let qty = 1;
@@ -44,7 +48,7 @@ export function initQuickview({ cart, cartUI }) {
     returnFocus = opener ?? document.activeElement;
 
     el.image.src = product.image;
-    el.image.alt = product.name;
+    el.image.alt = product.hasImage ? product.name : '';
     el.cat.innerHTML = [
       escapeHTML(product.categoryLabels.join(', ')),
       ...product.features.map((f) => `<span class="badge">${escapeHTML(f.charAt(0).toUpperCase() + f.slice(1))}</span>`),
@@ -59,11 +63,20 @@ export function initQuickview({ cart, cartUI }) {
     ].filter(Boolean);
     el.specs.innerHTML = specs.map(([k, v]) => `<dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd>`).join('');
 
-    el.price.innerHTML = `<span class="price"><strong>${formatPrice(product.price)}</strong><small>${escapeHTML(product.unit)}</small></span>`;
+    const until = product.onSale
+      ? `<p class="quickview__sale">${product.discount}% de desconto${product.saleEndsAt ? `, ${saleUntil(product)}` : ''}</p>`
+      : '';
+    el.price.innerHTML = priceHTML(product) + until;
+
+    el.buy.hidden = !product.inStock;
+    el.out.hidden = product.inStock;
+    if (!product.inStock) {
+      el.out.querySelector('a').href = whatsappUrl(`Olá, IlumiCar! O produto "${product.name}" está esgotado no site. Quando chega de novo?`);
+    }
     renderQty();
     renderInCart();
     openDialog(dialog);
-    el.add.focus();
+    (product.inStock ? el.add : el.out.querySelector('a')).focus();
   }
 
   el.stepper.addEventListener('click', (event) => {
@@ -74,7 +87,7 @@ export function initQuickview({ cart, cartUI }) {
   });
 
   el.add.addEventListener('click', () => {
-    if (!current) return;
+    if (!current || !current.inStock) return;
     const product = current;
     const amount = Math.min(qty, MAX_QTY - cart.qty(product.id));
     if (amount < 1) {

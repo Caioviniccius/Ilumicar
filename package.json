@@ -1,0 +1,6 @@
+{
+  "name": "ilumicar",
+  "private": true,
+  "type": "module",
+  "description": "Site da IlumiCar Centro Automotivo (HTML, CSS e JavaScript, sem etapa de build)."
+}

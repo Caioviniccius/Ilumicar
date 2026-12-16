@@ -17,7 +17,7 @@ const DELIVERY_LABEL = {
 /** Monta a mensagem do pedido. Exportada para poder ser testada. */
 export function buildOrderMessage(lines, total, customer = {}) {
   const items = lines.map(({ product, qty, subtotal }, i) =>
-    `${i + 1}. ${product.name} (${product.unit})\n   ${qty} × ${formatBRL(product.price)} = ${formatBRL(subtotal)}`);
+    `${i + 1}. ${product.name} (${product.unit})\n   ${qty} × ${formatBRL(product.price)}${product.listPrice ? ' (promoção)' : ''} = ${formatBRL(subtotal)}`);
 
   const extra = [
     customer.name && `Nome: ${customer.name}`,
@@ -36,14 +36,17 @@ export function buildOrderMessage(lines, total, customer = {}) {
   ].join('\n');
 }
 
-function lineHTML({ product, qty, subtotal }) {
+function lineHTML({ product, qty, subtotal, available }) {
   const name = escapeHTML(product.name);
+  const unit = available
+    ? `${product.listPrice ? `<s>${formatPrice(product.listPrice)}</s> ` : ''}${formatPrice(product.price)} ${escapeHTML(product.unit)}`
+    : '<span class="cart-item__out">Esgotado. Não entra no pedido.</span>';
   return `
-    <li class="cart-item" data-line="${product.id}">
-      <img src="${product.thumb}" alt="" width="64" height="64" loading="lazy" decoding="async">
+    <li class="cart-item${available ? '' : ' is-out'}" data-line="${product.id}">
+      <img src="${escapeHTML(product.thumb)}" alt="" width="64" height="64" loading="lazy" decoding="async">
       <div>
         <h3>${name}</h3>
-        <p class="cart-item__unit">${formatPrice(product.price)} ${escapeHTML(product.unit)}</p>
+        <p class="cart-item__unit">${unit}</p>
         <div class="cart-item__controls">
           <div class="stepper">
             <button type="button" data-qty-step="-1" aria-label="Diminuir quantidade de ${name}">
@@ -59,7 +62,7 @@ function lineHTML({ product, qty, subtotal }) {
           </button>
         </div>
       </div>
-      <p class="cart-item__total">${formatBRL(subtotal)}</p>
+      <p class="cart-item__total">${available ? formatBRL(subtotal) : '—'}</p>
     </li>`;
 }
 
@@ -191,6 +194,11 @@ export function initCartUI({ cart }) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!cart.count()) return;
+    const orderLines = cart.lines().filter((line) => line.available);
+    if (!orderLines.length) {
+      showToast('Os itens do carrinho estão esgotados no momento. Fale com a loja pelo WhatsApp.');
+      return;
+    }
     const data = Object.fromEntries(new FormData(form));
     const customer = {
       name: (data.name ?? '').trim(),
@@ -199,7 +207,7 @@ export function initCartUI({ cart }) {
       notes: (data.notes ?? '').trim(),
     };
     saveCustomer(customer);
-    openWhatsApp(buildOrderMessage(cart.lines(), cart.total(), customer));
+    openWhatsApp(buildOrderMessage(orderLines, cart.total(), customer));
     showToast('Pedido aberto no WhatsApp. Depois de enviar, quer esvaziar o carrinho?', {
       duration: 9000,
       action: { label: 'Esvaziar', onClick: () => { cart.clear(); form.elements.namedItem('notes').value = ''; } },

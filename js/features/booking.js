@@ -42,11 +42,14 @@ export function initBooking() {
   };
   let returnFocus = null;
 
-  options.innerHTML = SERVICES.map((s) => `
-    <label class="service-option">
-      <input type="radio" name="service" value="${s.id}">
-      <span>${escapeHTML(s.name)}<small>${escapeHTML(servicePrice(s))}</small></span>
-    </label>`).join('');
+  // Desenhado a cada abertura: nomes e preços vêm do banco e podem ter mudado.
+  function renderOptions() {
+    options.innerHTML = SERVICES.map((s) => `
+      <label class="service-option">
+        <input type="radio" name="service" value="${escapeHTML(s.id)}">
+        <span>${escapeHTML(s.name)}<small>${escapeHTML(servicePrice(s))}</small></span>
+      </label>`).join('');
+  }
 
   function setError(field, message) {
     const box = errors[field];
@@ -66,6 +69,7 @@ export function initBooking() {
     const today = toISODate(new Date());
     dateInput.min = today;
     if (dateInput.value && dateInput.value < today) dateInput.value = '';
+    renderOptions();
     $$('input[name="service"]', form).forEach((input) => { input.checked = input.value === serviceId; });
     setError('service', '');
     updateDateHint();
